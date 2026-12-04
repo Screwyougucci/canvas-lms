@@ -102,6 +102,29 @@ describe ErrorsController do
       expect(new_report.user_id).to eq(other_reporter.id)
     end
 
+    it "does not allow an unauthenticated request to modify an existing report by id" do
+      report = ErrorReport.create!(
+        user: nil,
+        account: Account.site_admin,
+        subject: "Synthetic anonymous report",
+        message: "Original anonymous report content"
+      )
+
+      expect do
+        post "create", params: {
+          error: {
+            id: report.id,
+            subject: "Synthetic unauthorized modification",
+            message: "Changed without authentication"
+          }
+        }
+      end.to change { ErrorReport.count }.by(1)
+
+      report.reload
+      expect(report.subject).to eq("Synthetic anonymous report")
+      expect(report.message).to eq("Original anonymous report content")
+    end
+
     it "doesnt need authentication" do
       post "create", params: { error: { message: "BigError" } }
       assert_recorded_error
