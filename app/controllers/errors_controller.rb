@@ -155,6 +155,9 @@ class ErrorsController < ApplicationController
       report_id = error.delete(:id)
       report = ErrorReport.where(id: report_id.to_i).first if report_id.present? && report_id.to_i != 0
       report ||= ErrorReport.where(id: session.delete(:last_error_id)).first if session[:last_error_id].present?
+      # Only the original reporter may append to an existing error report.
+      # Treat a mismatched ID as a request to create a new report instead.
+      report = nil if report && report.user_id != reporter&.id
       report ||= ErrorReport.new
       error.delete(:category) if report.category.present?
       report.user = reporter
