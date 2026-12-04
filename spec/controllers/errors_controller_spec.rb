@@ -70,6 +70,31 @@ describe ErrorsController do
       expect(report.user_id).to eq(@user.id)
     end
 
+    it "reproduces cross-user modification when another authenticated user submits an existing report id" do
+      original_reporter = User.create!
+      other_reporter = User.create!
+      report = ErrorReport.create!(
+        user: original_reporter,
+        account: Account.site_admin,
+        subject: "Synthetic original report",
+        message: "Original synthetic report content"
+      )
+
+      user_session(other_reporter)
+      post "create", params: {
+        error: {
+          id: report.id,
+          subject: "Synthetic modified report",
+          message: "Modified by a different synthetic user"
+        }
+      }
+
+      report.reload
+      expect(report.subject).to eq("Synthetic modified report")
+      expect(report.message).to eq("Modified by a different synthetic user")
+      expect(report.user_id).to eq(other_reporter.id)
+    end
+
     it "doesnt need authentication" do
       post "create", params: { error: { message: "BigError" } }
       assert_recorded_error
