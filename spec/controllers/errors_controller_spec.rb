@@ -70,6 +70,25 @@ describe ErrorsController do
       expect(report.user_id).to eq(@user.id)
     end
 
+    it "does not allow submitted account_id to override the selected account" do
+      authenticate_user!
+      selected_account = Account.default
+      submitted_account = Account.site_admin
+      expect(submitted_account.id).not_to eq(selected_account.id)
+
+      post "create", params: {
+        error: {
+          subject: "Synthetic account assignment test",
+          message: "Testing submitted account_id handling",
+          account_id: submitted_account.id
+        }
+      }
+
+      report = ErrorReport.order(:id).last
+      expect(report.account_id).to eq(selected_account.id)
+      expect(report.data["account_id"]).to eq(submitted_account.id)
+    end
+
     it "does not allow another authenticated user to modify an existing report by id" do
       original_reporter = User.create!
       other_reporter = User.create!
