@@ -148,6 +148,19 @@ describe ErrorReport do
     )
   end
 
+  it "does not allow submitted account_id to replace the selected account" do
+    selected_account = Account.default
+    submitted_account = Account.site_admin
+    expect(submitted_account.id).not_to eq(selected_account.id)
+
+    report = described_class.new(account: selected_account)
+    report.assign_data(account_id: submitted_account.id)
+
+    expect(report.account_id).to eq(selected_account.id)
+    expect(report.account).to eq(selected_account)
+    expect(report.data["account_id"]).to eq(submitted_account.id)
+  end
+
   it "does not try to assign protected fields" do
     report = described_class.new
     report.assign_data(id: 1)
