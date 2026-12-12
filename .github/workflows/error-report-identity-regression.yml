@@ -45,7 +45,7 @@ jobs:
         run: docker compose run --rm web bundle exec rake db:migrate RAILS_ENV=test
 
       - name: Run focused regression spec
-        run: docker compose run --rm web bundle exec rspec spec/controllers/errors_controller_spec.rb
+        run: docker compose run --rm web bundle exec rspec spec/controllers/errors_controller_spec.rb spec/models/error_report_spec.rb
 
       - name: Docker diagnostics on failure
         if: failure()
