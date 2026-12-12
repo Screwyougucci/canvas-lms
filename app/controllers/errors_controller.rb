@@ -142,6 +142,10 @@ class ErrorsController < ApplicationController
     reporter = @current_user.try(:fake_student?) ? @real_current_user : @current_user
     error = params[:error]&.to_unsafe_h || {}
 
+    # Reporter and account identity are server-controlled, not request data.
+    error.delete(:user_id)
+    error.delete(:account_id)
+
     # this is a honeypot field to catch spambots. it's hidden via css and should always be empty.
     return head(:bad_request) if error.delete(:username).present?
 

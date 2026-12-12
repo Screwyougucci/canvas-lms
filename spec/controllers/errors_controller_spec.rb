@@ -68,6 +68,7 @@ describe ErrorsController do
 
       report = ErrorReport.order(:id).last
       expect(report.user_id).to eq(@user.id)
+      expect(report.data).not_to have_key("user_id")
     end
 
     it "does not allow submitted account_id to override the selected account" do
@@ -86,7 +87,7 @@ describe ErrorsController do
 
       report = ErrorReport.order(:id).last
       expect(report.account_id).to eq(selected_account.id)
-      expect(report.data["account_id"]).to eq(submitted_account.id)
+      expect(report.data).not_to have_key("account_id")
     end
 
     it "does not allow another authenticated user to modify an existing report by id" do
@@ -166,23 +167,32 @@ describe ErrorsController do
     end
 
     it "does not return nil.id if report creation failed" do
+      authenticate_user!
       expect(ErrorReport).to receive(:where).once.and_raise("failed!")
       post "create", params: { error: { id: 1 } }, format: "json"
       expect(response.parsed_body).to eq({ "logged" => true, "id" => nil })
     end
 
-    it "does not record the user as nil.id if report creation failed" do
-      expect(ErrorReport).to receive(:where).once.and_raise("failed!")
-      post "create", params: { error: { id: 1 } }
-      expect(ErrorReport.last.user_id).to be_nil
+    it "does not allow an unauthenticated request to assign a submitted user_id" do
+      other_user = User.create!
+      post "create", params: {
+        error: {
+          subject: "Synthetic anonymous reporter identity test",
+          message: "Testing submitted user_id handling without authentication",
+          user_id: other_user.id
+        }
+      }
+
+      report = ErrorReport.order(:id).last
+      expect(report.user_id).to be_nil
+      expect(report.data).not_to have_key("user_id")
     end
 
     it "records the user if report creation failed" do
-      user = User.create!
-      user_session(user)
+      authenticate_user!
       expect(ErrorReport).to receive(:where).once.and_raise("failed!")
       post "create", params: { error: { id: 1 } }
-      expect(ErrorReport.last.user_id).to eq user.id
+      expect(ErrorReport.last.user_id).to eq @user.id
     end
 
     it "infers user_roles" do
