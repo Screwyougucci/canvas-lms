@@ -56,6 +56,13 @@ describe InstFS do
         token = Canvas::Security.create_jwt({}, nil, "boguskey", :HS512)
         expect(InstFS.validate_capture_jwt(token)).to be(false)
       end
+
+      it "rejects a regular file-access JWT when used as a capture token" do
+        user = user_model
+        token = InstFS.access_jwt("/files/123", user:)
+
+        expect(InstFS.validate_capture_jwt(token)).to be(false)
+      end
     end
 
     context "authenticated_url" do
