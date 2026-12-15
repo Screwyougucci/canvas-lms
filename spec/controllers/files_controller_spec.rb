@@ -2225,6 +2225,13 @@ describe FilesController do
         }
       end
 
+      it "rejects a regular file-access JWT instead of treating it as a capture credential" do
+        access_token = InstFS.access_jwt("/files/123", user:)
+        post("api_capture", params: params.merge(token: access_token))
+        assert_forbidden
+        expect(folder.attachments).to be_empty
+      end
+
       it "creates a new attachment" do
         post("api_capture", params:)
         assert_status(201)
